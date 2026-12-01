@@ -30,7 +30,7 @@
     "credit_amount": "Loan amount",
     "savings_status": "Savings balance",
     "employment": "Time in current job",
-    "installment_commitment": "Repayment burden (1-4)",
+    "installment_commitment": "Instalment rate (dataset category 1-4)",
     "other_parties": "Co-applicant or guarantor",
     "residence_since": "Years at current address",
     "property_magnitude": "Most valuable property",
@@ -70,8 +70,8 @@
       "applicant": {
         "checking_status": "0-200 DM",
         "duration": "8 months",
-        "credit_history": "existing paid",
-        "purpose": "radio / tv",
+        "credit_history": "current loans repaid on time so far",
+        "purpose": "radio or TV",
         "credit_amount": "760 DM",
         "savings_status": "under 100 DM",
         "employment": "4-7 years",
@@ -81,9 +81,9 @@
         "property_magnitude": "real estate",
         "age": "44 years",
         "other_payment_plans": "none",
-        "housing": "own",
+        "housing": "owns home",
         "existing_credits": "1",
-        "job": "unskilled resident",
+        "job": "unskilled worker",
         "num_dependents": "1",
         "own_telephone": "no"
       },
@@ -113,51 +113,51 @@
       "lime": [
         {
           "feature": "checking_status",
-          "rule": "Checking account balance=0-200 DM",
-          "weight": -0.09456119943565675
+          "rule": "Checking account balance: 0-200 DM",
+          "weight": -0.09456119943565673
         },
         {
           "feature": "duration",
-          "rule": "Loan duration <= 12.00",
-          "weight": 0.06009056839105037
+          "rule": "Loan duration \u2264 12 (months)",
+          "weight": 0.060090568391050356
         },
         {
           "feature": "other_payment_plans",
-          "rule": "Other instalment plans=none",
-          "weight": 0.05924271112865341
+          "rule": "Other instalment plans: none",
+          "weight": 0.05924271112865342
         },
         {
           "feature": "savings_status",
-          "rule": "Savings balance=under 100 DM",
+          "rule": "Savings balance: under 100 DM",
           "weight": -0.05832872059689891
         },
         {
           "feature": "other_parties",
-          "rule": "Co-applicant or guarantor=guarantor",
+          "rule": "Co-applicant or guarantor: guarantor",
           "weight": 0.04766923966301134
         },
         {
           "feature": "purpose",
-          "rule": "Loan purpose=radio / tv",
+          "rule": "Loan purpose: radio or TV",
           "weight": 0.04385629828536595
         },
         {
           "feature": "credit_history",
-          "rule": "Credit history=existing paid",
-          "weight": -0.03238227191792724
+          "rule": "Credit history: current loans repaid on time so far",
+          "weight": -0.032382271917927224
         },
         {
           "feature": "age",
-          "rule": "Age > 41.00",
-          "weight": 0.032155800137582125
+          "rule": "Age > 41 (years)",
+          "weight": 0.03215580013758213
         }
       ],
       "narrative": {
         "headline": "The system recommends to **approve** this application (68% confidence).",
         "reasons": [
-          "**Co-applicant or guarantor** (guarantor) moderately pushed the decision towards approval.",
-          "**Loan duration** (8 months) moderately pushed the decision towards approval.",
-          "**Loan purpose** (radio / tv) moderately pushed the decision towards approval."
+          "**Co-applicant or guarantor: guarantor** moderately pushed the decision towards approval.",
+          "**Loan duration: 8 months** moderately pushed the decision towards approval.",
+          "**Loan purpose: radio or TV** moderately pushed the decision towards approval."
         ],
         "summary": "Overall, the factors pointing towards approval outweighed those pointing towards rejection."
       }
@@ -167,7 +167,7 @@
       "applicant": {
         "checking_status": "0-200 DM",
         "duration": "12 months",
-        "credit_history": "critical / other existing credit",
+        "credit_history": "critical account, or loans at other banks",
         "purpose": "used car",
         "credit_amount": "1,804 DM",
         "savings_status": "100-500 DM",
@@ -178,9 +178,9 @@
         "property_magnitude": "life insurance",
         "age": "44 years",
         "other_payment_plans": "none",
-        "housing": "own",
+        "housing": "owns home",
         "existing_credits": "1",
-        "job": "skilled",
+        "job": "skilled worker",
         "num_dependents": "1",
         "own_telephone": "no"
       },
@@ -210,51 +210,51 @@
       "lime": [
         {
           "feature": "checking_status",
-          "rule": "Checking account balance=0-200 DM",
+          "rule": "Checking account balance: 0-200 DM",
           "weight": -0.0867249113585283
         },
         {
           "feature": "purpose",
-          "rule": "Loan purpose=used car",
+          "rule": "Loan purpose: used car",
           "weight": 0.06978745275289916
         },
         {
           "feature": "credit_history",
-          "rule": "Credit history=critical / other existing credit",
-          "weight": 0.06883375893105634
+          "rule": "Credit history: critical account, or loans at other banks",
+          "weight": 0.06883375893105637
         },
         {
           "feature": "duration",
-          "rule": "Loan duration <= 12.00",
+          "rule": "Loan duration \u2264 12 (months)",
           "weight": 0.060077694151503484
         },
         {
           "feature": "other_payment_plans",
-          "rule": "Other instalment plans=none",
-          "weight": 0.05613205019594698
+          "rule": "Other instalment plans: none",
+          "weight": 0.056132050195946984
         },
         {
           "feature": "employment",
-          "rule": "Time in current job=less than 1 year",
+          "rule": "Time in current job: less than 1 year",
           "weight": -0.031292378784351066
         },
         {
           "feature": "age",
-          "rule": "Age > 41.00",
+          "rule": "Age > 41 (years)",
           "weight": 0.03125257786631133
         },
         {
           "feature": "housing",
-          "rule": "Housing=own",
-          "weight": 0.028756879553625946
+          "rule": "Housing: owns home",
+          "weight": 0.02875687955362594
         }
       ],
       "narrative": {
         "headline": "The system recommends to **approve** this application (62% confidence).",
         "reasons": [
-          "**Checking account balance** (0-200 DM) moderately pushed the decision towards rejection.",
-          "**Loan purpose** (used car) moderately pushed the decision towards approval.",
-          "**Credit history** (critical / other existing credit) moderately pushed the decision towards approval."
+          "**Checking account balance: 0-200 DM** moderately pushed the decision towards rejection.",
+          "**Loan purpose: used car** moderately pushed the decision towards approval.",
+          "**Credit history: critical account, or loans at other banks** moderately pushed the decision towards approval."
         ],
         "summary": "Overall, the factors pointing towards approval outweighed those pointing towards rejection."
       }
@@ -264,8 +264,8 @@
       "applicant": {
         "checking_status": "no checking account",
         "duration": "12 months",
-        "credit_history": "existing paid",
-        "purpose": "radio / tv",
+        "credit_history": "current loans repaid on time so far",
+        "purpose": "radio or TV",
         "credit_amount": "1,493 DM",
         "savings_status": "under 100 DM",
         "employment": "less than 1 year",
@@ -275,9 +275,9 @@
         "property_magnitude": "car",
         "age": "34 years",
         "other_payment_plans": "none",
-        "housing": "own",
+        "housing": "owns home",
         "existing_credits": "1",
-        "job": "skilled",
+        "job": "skilled worker",
         "num_dependents": "2",
         "own_telephone": "no"
       },
@@ -307,51 +307,51 @@
       "lime": [
         {
           "feature": "checking_status",
-          "rule": "Checking account balance=no checking account",
+          "rule": "Checking account balance: no checking account",
           "weight": 0.21901140111911527
         },
         {
           "feature": "other_payment_plans",
-          "rule": "Other instalment plans=none",
+          "rule": "Other instalment plans: none",
           "weight": 0.0638679956322168
         },
         {
           "feature": "savings_status",
-          "rule": "Savings balance=under 100 DM",
-          "weight": -0.058487433199775236
+          "rule": "Savings balance: under 100 DM",
+          "weight": -0.05848743319977525
         },
         {
           "feature": "duration",
-          "rule": "Loan duration <= 12.00",
-          "weight": 0.055382157882767145
+          "rule": "Loan duration \u2264 12 (months)",
+          "weight": 0.05538215788276715
         },
         {
           "feature": "purpose",
-          "rule": "Loan purpose=radio / tv",
+          "rule": "Loan purpose: radio or TV",
           "weight": 0.039084351177674816
         },
         {
           "feature": "credit_history",
-          "rule": "Credit history=existing paid",
+          "rule": "Credit history: current loans repaid on time so far",
           "weight": -0.037265009587914316
         },
         {
           "feature": "employment",
-          "rule": "Time in current job=less than 1 year",
-          "weight": -0.02995137955270887
+          "rule": "Time in current job: less than 1 year",
+          "weight": -0.029951379552708875
         },
         {
           "feature": "housing",
-          "rule": "Housing=own",
+          "rule": "Housing: owns home",
           "weight": 0.02236730946781738
         }
       ],
       "narrative": {
         "headline": "The system recommends to **approve** this application (71% confidence).",
         "reasons": [
-          "**Checking account balance** (no checking account) strongly pushed the decision towards approval.",
-          "**Loan purpose** (radio / tv) moderately pushed the decision towards approval.",
-          "**Loan amount** (1,493 DM) slightly pushed the decision towards approval."
+          "**Checking account balance: no checking account** strongly pushed the decision towards approval.",
+          "**Loan purpose: radio or TV** moderately pushed the decision towards approval.",
+          "**Loan amount: 1,493 DM** slightly pushed the decision towards approval."
         ],
         "summary": "Overall, the factors pointing towards approval outweighed those pointing towards rejection."
       }
@@ -361,7 +361,7 @@
       "applicant": {
         "checking_status": "0-200 DM",
         "duration": "27 months",
-        "credit_history": "existing paid",
+        "credit_history": "current loans repaid on time so far",
         "purpose": "business",
         "credit_amount": "3,915 DM",
         "savings_status": "under 100 DM",
@@ -372,9 +372,9 @@
         "property_magnitude": "car",
         "age": "36 years",
         "other_payment_plans": "none",
-        "housing": "own",
+        "housing": "owns home",
         "existing_credits": "1",
-        "job": "skilled",
+        "job": "skilled worker",
         "num_dependents": "2",
         "own_telephone": "yes"
       },
@@ -404,51 +404,51 @@
       "lime": [
         {
           "feature": "checking_status",
-          "rule": "Checking account balance=0-200 DM",
-          "weight": -0.09290665116391413
+          "rule": "Checking account balance: 0-200 DM",
+          "weight": -0.09290665116391414
         },
         {
           "feature": "savings_status",
-          "rule": "Savings balance=under 100 DM",
+          "rule": "Savings balance: under 100 DM",
           "weight": -0.06493273080793634
         },
         {
           "feature": "duration",
-          "rule": "Loan duration > 24.00",
+          "rule": "Loan duration > 24 (months)",
           "weight": -0.05941952743919044
         },
         {
           "feature": "other_payment_plans",
-          "rule": "Other instalment plans=none",
+          "rule": "Other instalment plans: none",
           "weight": 0.05759509995824743
         },
         {
           "feature": "credit_amount",
-          "rule": "Loan amount > 3870.50",
-          "weight": -0.04956516488544259
+          "rule": "Loan amount > 3,870 (DM)",
+          "weight": -0.0495651648854426
         },
         {
           "feature": "credit_history",
-          "rule": "Credit history=existing paid",
+          "rule": "Credit history: current loans repaid on time so far",
           "weight": -0.036084071547504065
         },
         {
           "feature": "purpose",
-          "rule": "Loan purpose=business",
+          "rule": "Loan purpose: business",
           "weight": -0.027025535844384503
         },
         {
           "feature": "housing",
-          "rule": "Housing=own",
-          "weight": 0.024786353455395545
+          "rule": "Housing: owns home",
+          "weight": 0.02478635345539554
         }
       ],
       "narrative": {
         "headline": "The system recommends to **reject** this application (56% confidence).",
         "reasons": [
-          "**Checking account balance** (0-200 DM) moderately pushed the decision towards rejection.",
-          "**Savings balance** (under 100 DM) moderately pushed the decision towards rejection.",
-          "**Age** (36 years) slightly pushed the decision towards approval."
+          "**Checking account balance: 0-200 DM** moderately pushed the decision towards rejection.",
+          "**Savings balance: under 100 DM** moderately pushed the decision towards rejection.",
+          "**Age: 36 years** slightly pushed the decision towards approval."
         ],
         "summary": "Overall, the factors pointing towards rejection outweighed those pointing towards approval."
       }
@@ -458,8 +458,8 @@
       "applicant": {
         "checking_status": "overdrawn (below 0 DM)",
         "duration": "18 months",
-        "credit_history": "existing paid",
-        "purpose": "radio / tv",
+        "credit_history": "current loans repaid on time so far",
+        "purpose": "radio or TV",
         "credit_amount": "1,882 DM",
         "savings_status": "under 100 DM",
         "employment": "1-4 years",
@@ -468,10 +468,10 @@
         "residence_since": "4 years",
         "property_magnitude": "car",
         "age": "25 years",
-        "other_payment_plans": "bank",
-        "housing": "rent",
+        "other_payment_plans": "with another bank",
+        "housing": "rents",
         "existing_credits": "2",
-        "job": "skilled",
+        "job": "skilled worker",
         "num_dependents": "1",
         "own_telephone": "no"
       },
@@ -501,51 +501,51 @@
       "lime": [
         {
           "feature": "checking_status",
-          "rule": "Checking account balance=overdrawn (below 0 DM)",
+          "rule": "Checking account balance: overdrawn (below 0 DM)",
           "weight": -0.16849552376314267
         },
         {
           "feature": "other_payment_plans",
-          "rule": "Other instalment plans=bank",
+          "rule": "Other instalment plans: with another bank",
           "weight": -0.06353176618068167
         },
         {
           "feature": "savings_status",
-          "rule": "Savings balance=under 100 DM",
+          "rule": "Savings balance: under 100 DM",
           "weight": -0.06099782088648698
         },
         {
           "feature": "purpose",
-          "rule": "Loan purpose=radio / tv",
-          "weight": 0.03812141868554994
+          "rule": "Loan purpose: radio or TV",
+          "weight": 0.03812141868554993
         },
         {
           "feature": "credit_history",
-          "rule": "Credit history=existing paid",
+          "rule": "Credit history: current loans repaid on time so far",
           "weight": -0.03541913014125821
         },
         {
           "feature": "age",
-          "rule": "Age <= 27.00",
+          "rule": "Age \u2264 27 (years)",
           "weight": -0.03376227742195753
         },
         {
           "feature": "housing",
-          "rule": "Housing=rent",
-          "weight": -0.02455571200312724
+          "rule": "Housing: rents",
+          "weight": -0.024555712003127242
         },
         {
           "feature": "credit_amount",
-          "rule": "1329.00 < Loan amount <= 2246.50",
+          "rule": "1,329 < Loan amount \u2264 2,246 (DM)",
           "weight": 0.019997206742317388
         }
       ],
       "narrative": {
         "headline": "The system recommends to **reject** this application (69% confidence).",
         "reasons": [
-          "**Checking account balance** (overdrawn (below 0 DM)) strongly pushed the decision towards rejection.",
-          "**Other instalment plans** (bank) moderately pushed the decision towards rejection.",
-          "**Loan purpose** (radio / tv) moderately pushed the decision towards approval."
+          "**Checking account balance: overdrawn (below 0 DM)** strongly pushed the decision towards rejection.",
+          "**Other instalment plans: with another bank** moderately pushed the decision towards rejection.",
+          "**Loan purpose: radio or TV** moderately pushed the decision towards approval."
         ],
         "summary": "Overall, the factors pointing towards rejection outweighed those pointing towards approval."
       }
@@ -555,7 +555,7 @@
       "applicant": {
         "checking_status": "overdrawn (below 0 DM)",
         "duration": "24 months",
-        "credit_history": "delayed previously",
+        "credit_history": "some late repayments in the past",
         "purpose": "new car",
         "credit_amount": "4,870 DM",
         "savings_status": "under 100 DM",
@@ -566,9 +566,9 @@
         "property_magnitude": "no known property",
         "age": "53 years",
         "other_payment_plans": "none",
-        "housing": "for free",
+        "housing": "lives rent-free",
         "existing_credits": "2",
-        "job": "skilled",
+        "job": "skilled worker",
         "num_dependents": "2",
         "own_telephone": "no"
       },
@@ -598,51 +598,51 @@
       "lime": [
         {
           "feature": "checking_status",
-          "rule": "Checking account balance=overdrawn (below 0 DM)",
+          "rule": "Checking account balance: overdrawn (below 0 DM)",
           "weight": -0.16491707350797138
         },
         {
           "feature": "other_payment_plans",
-          "rule": "Other instalment plans=none",
+          "rule": "Other instalment plans: none",
           "weight": 0.06262974785404048
         },
         {
           "feature": "savings_status",
-          "rule": "Savings balance=under 100 DM",
+          "rule": "Savings balance: under 100 DM",
           "weight": -0.05604287380321134
         },
         {
           "feature": "credit_amount",
-          "rule": "Loan amount > 3870.50",
+          "rule": "Loan amount > 3,870 (DM)",
           "weight": -0.051522494992875305
         },
         {
           "feature": "purpose",
-          "rule": "Loan purpose=new car",
+          "rule": "Loan purpose: new car",
           "weight": -0.04785308480289408
         },
         {
           "feature": "age",
-          "rule": "Age > 41.00",
-          "weight": 0.030477575277047697
+          "rule": "Age > 41 (years)",
+          "weight": 0.03047757527704769
         },
         {
           "feature": "property_magnitude",
-          "rule": "Most valuable property=no known property",
+          "rule": "Most valuable property: no known property",
           "weight": -0.02953349873989551
         },
         {
           "feature": "housing",
-          "rule": "Housing=for free",
-          "weight": -0.019938785858549916
+          "rule": "Housing: lives rent-free",
+          "weight": -0.019938785858549912
         }
       ],
       "narrative": {
         "headline": "The system recommends to **reject** this application (71% confidence).",
         "reasons": [
-          "**Checking account balance** (overdrawn (below 0 DM)) strongly pushed the decision towards rejection.",
-          "**Loan purpose** (new car) slightly pushed the decision towards rejection.",
-          "**Most valuable property** (no known property) slightly pushed the decision towards rejection."
+          "**Checking account balance: overdrawn (below 0 DM)** strongly pushed the decision towards rejection.",
+          "**Loan purpose: new car** slightly pushed the decision towards rejection.",
+          "**Most valuable property: no known property** slightly pushed the decision towards rejection."
         ],
         "summary": "Overall, the factors pointing towards rejection outweighed those pointing towards approval."
       }
@@ -652,20 +652,20 @@
       "applicant": {
         "checking_status": "no checking account",
         "duration": "30 months",
-        "credit_history": "all paid",
+        "credit_history": "all loans at this bank repaid",
         "purpose": "used car",
         "credit_amount": "7,485 DM",
         "savings_status": "no known savings",
         "employment": "unemployed",
         "installment_commitment": "4",
         "other_parties": "none",
-        "residence_since": "1 years",
+        "residence_since": "1 year",
         "property_magnitude": "real estate",
         "age": "53 years",
-        "other_payment_plans": "bank",
-        "housing": "own",
+        "other_payment_plans": "with another bank",
+        "housing": "owns home",
         "existing_credits": "1",
-        "job": "high qualif / self emp / mgmt",
+        "job": "highly qualified, self-employed or manager",
         "num_dependents": "1",
         "own_telephone": "yes"
       },
@@ -695,51 +695,51 @@
       "lime": [
         {
           "feature": "checking_status",
-          "rule": "Checking account balance=no checking account",
+          "rule": "Checking account balance: no checking account",
           "weight": 0.21357304426791418
         },
         {
           "feature": "purpose",
-          "rule": "Loan purpose=used car",
+          "rule": "Loan purpose: used car",
           "weight": 0.07247307670214909
         },
         {
           "feature": "other_payment_plans",
-          "rule": "Other instalment plans=bank",
+          "rule": "Other instalment plans: with another bank",
           "weight": -0.06581978792567936
         },
         {
           "feature": "duration",
-          "rule": "Loan duration > 24.00",
+          "rule": "Loan duration > 24 (months)",
           "weight": -0.05695898152617364
         },
         {
           "feature": "savings_status",
-          "rule": "Savings balance=no known savings",
+          "rule": "Savings balance: no known savings",
           "weight": 0.054035833848948445
         },
         {
           "feature": "credit_amount",
-          "rule": "Loan amount > 3870.50",
+          "rule": "Loan amount > 3,870 (DM)",
           "weight": -0.05163574365064602
         },
         {
           "feature": "credit_history",
-          "rule": "Credit history=all paid",
+          "rule": "Credit history: all loans at this bank repaid",
           "weight": -0.05098939850544261
         },
         {
           "feature": "age",
-          "rule": "Age > 41.00",
+          "rule": "Age > 41 (years)",
           "weight": 0.03493528836488693
         }
       ],
       "narrative": {
         "headline": "The system recommends to **approve** this application (75% confidence).",
         "reasons": [
-          "**Checking account balance** (no checking account) strongly pushed the decision towards approval.",
-          "**Loan purpose** (used car) moderately pushed the decision towards approval.",
-          "**Savings balance** (no known savings) moderately pushed the decision towards approval."
+          "**Checking account balance: no checking account** strongly pushed the decision towards approval.",
+          "**Loan purpose: used car** moderately pushed the decision towards approval.",
+          "**Savings balance: no known savings** moderately pushed the decision towards approval."
         ],
         "summary": "Overall, the factors pointing towards approval outweighed those pointing towards rejection."
       }
@@ -749,7 +749,7 @@
       "applicant": {
         "checking_status": "no checking account",
         "duration": "48 months",
-        "credit_history": "critical / other existing credit",
+        "credit_history": "critical account, or loans at other banks",
         "purpose": "used car",
         "credit_amount": "11,590 DM",
         "savings_status": "100-500 DM",
@@ -759,10 +759,10 @@
         "residence_since": "4 years",
         "property_magnitude": "car",
         "age": "24 years",
-        "other_payment_plans": "bank",
-        "housing": "rent",
+        "other_payment_plans": "with another bank",
+        "housing": "rents",
         "existing_credits": "2",
-        "job": "unskilled resident",
+        "job": "unskilled worker",
         "num_dependents": "1",
         "own_telephone": "no"
       },
@@ -792,51 +792,51 @@
       "lime": [
         {
           "feature": "checking_status",
-          "rule": "Checking account balance=no checking account",
-          "weight": 0.2175607746075711
+          "rule": "Checking account balance: no checking account",
+          "weight": 0.21756077460757114
         },
         {
           "feature": "purpose",
-          "rule": "Loan purpose=used car",
-          "weight": 0.07416590767806858
+          "rule": "Loan purpose: used car",
+          "weight": 0.07416590767806859
         },
         {
           "feature": "credit_history",
-          "rule": "Credit history=critical / other existing credit",
+          "rule": "Credit history: critical account, or loans at other banks",
           "weight": 0.06678523073388025
         },
         {
           "feature": "duration",
-          "rule": "Loan duration > 24.00",
+          "rule": "Loan duration > 24 (months)",
           "weight": -0.059786832964274984
         },
         {
           "feature": "other_payment_plans",
-          "rule": "Other instalment plans=bank",
+          "rule": "Other instalment plans: with another bank",
           "weight": -0.057736944439251356
         },
         {
           "feature": "credit_amount",
-          "rule": "Loan amount > 3870.50",
+          "rule": "Loan amount > 3,870 (DM)",
           "weight": -0.048037298579553245
         },
         {
           "feature": "age",
-          "rule": "Age <= 27.00",
-          "weight": -0.04356595721463847
+          "rule": "Age \u2264 27 (years)",
+          "weight": -0.04356595721463846
         },
         {
           "feature": "installment_commitment",
-          "rule": "Repayment burden (1-4) <= 2.00",
-          "weight": 0.023936763394526002
+          "rule": "Instalment rate (dataset category 1-4) \u2264 2",
+          "weight": 0.023936763394526005
         }
       ],
       "narrative": {
         "headline": "The system recommends to **approve** this application (54% confidence).",
         "reasons": [
-          "**Checking account balance** (no checking account) moderately pushed the decision towards approval.",
-          "**Loan purpose** (used car) moderately pushed the decision towards approval.",
-          "**Other instalment plans** (bank) moderately pushed the decision towards rejection."
+          "**Checking account balance: no checking account** moderately pushed the decision towards approval.",
+          "**Loan purpose: used car** moderately pushed the decision towards approval.",
+          "**Other instalment plans: with another bank** moderately pushed the decision towards rejection."
         ],
         "summary": "Overall, the factors pointing towards approval outweighed those pointing towards rejection. The two sides were closely balanced, so this was a borderline case."
       }
@@ -846,8 +846,8 @@
       "applicant": {
         "checking_status": "overdrawn (below 0 DM)",
         "duration": "12 months",
-        "credit_history": "existing paid",
-        "purpose": "furniture / equipment",
+        "credit_history": "current loans repaid on time so far",
+        "purpose": "furniture or equipment",
         "credit_amount": "652 DM",
         "savings_status": "under 100 DM",
         "employment": "7 years or more",
@@ -857,9 +857,9 @@
         "property_magnitude": "life insurance",
         "age": "24 years",
         "other_payment_plans": "none",
-        "housing": "rent",
+        "housing": "rents",
         "existing_credits": "1",
-        "job": "skilled",
+        "job": "skilled worker",
         "num_dependents": "1",
         "own_telephone": "no"
       },
@@ -889,51 +889,51 @@
       "lime": [
         {
           "feature": "checking_status",
-          "rule": "Checking account balance=overdrawn (below 0 DM)",
-          "weight": -0.17120520465631756
+          "rule": "Checking account balance: overdrawn (below 0 DM)",
+          "weight": -0.17120520465631758
         },
         {
           "feature": "savings_status",
-          "rule": "Savings balance=under 100 DM",
-          "weight": -0.06626541281943511
+          "rule": "Savings balance: under 100 DM",
+          "weight": -0.06626541281943513
         },
         {
           "feature": "duration",
-          "rule": "Loan duration <= 12.00",
+          "rule": "Loan duration \u2264 12 (months)",
           "weight": 0.0624244626560098
         },
         {
           "feature": "other_payment_plans",
-          "rule": "Other instalment plans=none",
+          "rule": "Other instalment plans: none",
           "weight": 0.0570498125500308
         },
         {
           "feature": "age",
-          "rule": "Age <= 27.00",
-          "weight": -0.039750799433207536
+          "rule": "Age \u2264 27 (years)",
+          "weight": -0.03975079943320754
         },
         {
           "feature": "credit_history",
-          "rule": "Credit history=existing paid",
-          "weight": -0.03733342336853454
+          "rule": "Credit history: current loans repaid on time so far",
+          "weight": -0.03733342336853455
         },
         {
           "feature": "housing",
-          "rule": "Housing=rent",
+          "rule": "Housing: rents",
           "weight": -0.022913957386304015
         },
         {
           "feature": "installment_commitment",
-          "rule": "3.00 < Repayment burden (1-4) <= 4.00",
-          "weight": -0.022575079403060982
+          "rule": "3 < Instalment rate (dataset category 1-4) \u2264 4",
+          "weight": -0.02257507940306098
         }
       ],
       "narrative": {
         "headline": "The system recommends to **reject** this application (70% confidence).",
         "reasons": [
-          "**Checking account balance** (overdrawn (below 0 DM)) strongly pushed the decision towards rejection.",
-          "**Housing** (rent) slightly pushed the decision towards rejection.",
-          "**Age** (24 years) slightly pushed the decision towards rejection."
+          "**Checking account balance: overdrawn (below 0 DM)** strongly pushed the decision towards rejection.",
+          "**Housing: rents** slightly pushed the decision towards rejection.",
+          "**Age: 24 years** slightly pushed the decision towards rejection."
         ],
         "summary": "Overall, the factors pointing towards rejection outweighed those pointing towards approval."
       }
@@ -943,8 +943,8 @@
       "applicant": {
         "checking_status": "overdrawn (below 0 DM)",
         "duration": "24 months",
-        "credit_history": "all paid",
-        "purpose": "furniture / equipment",
+        "credit_history": "all loans at this bank repaid",
+        "purpose": "furniture or equipment",
         "credit_amount": "2,483 DM",
         "savings_status": "500-1,000 DM",
         "employment": "1-4 years",
@@ -953,10 +953,10 @@
         "residence_since": "4 years",
         "property_magnitude": "real estate",
         "age": "22 years",
-        "other_payment_plans": "stores",
-        "housing": "own",
+        "other_payment_plans": "with a store",
+        "housing": "owns home",
         "existing_credits": "1",
-        "job": "skilled",
+        "job": "skilled worker",
         "num_dependents": "1",
         "own_telephone": "yes"
       },
@@ -986,51 +986,51 @@
       "lime": [
         {
           "feature": "checking_status",
-          "rule": "Checking account balance=overdrawn (below 0 DM)",
+          "rule": "Checking account balance: overdrawn (below 0 DM)",
           "weight": -0.16735891662922833
         },
         {
           "feature": "credit_history",
-          "rule": "Credit history=all paid",
+          "rule": "Credit history: all loans at this bank repaid",
           "weight": -0.04279200731527238
         },
         {
           "feature": "age",
-          "rule": "Age <= 27.00",
-          "weight": -0.03950540492004546
+          "rule": "Age \u2264 27 (years)",
+          "weight": -0.039505404920045464
         },
         {
           "feature": "other_payment_plans",
-          "rule": "Other instalment plans=stores",
-          "weight": -0.03710829686135597
+          "rule": "Other instalment plans: with a store",
+          "weight": -0.037108296861355965
         },
         {
           "feature": "credit_amount",
-          "rule": "2246.50 < Loan amount <= 3870.50",
-          "weight": 0.026242313185635215
+          "rule": "2,246 < Loan amount \u2264 3,870 (DM)",
+          "weight": 0.02624231318563521
         },
         {
           "feature": "housing",
-          "rule": "Housing=own",
+          "rule": "Housing: owns home",
           "weight": 0.02234387348326882
         },
         {
           "feature": "property_magnitude",
-          "rule": "Most valuable property=real estate",
+          "rule": "Most valuable property: real estate",
           "weight": 0.021611130042562036
         },
         {
           "feature": "savings_status",
-          "rule": "Savings balance=500-1,000 DM",
-          "weight": 0.019517358706666203
+          "rule": "Savings balance: 500-1,000 DM",
+          "weight": 0.019517358706666207
         }
       ],
       "narrative": {
         "headline": "The system recommends to **reject** this application (57% confidence).",
         "reasons": [
-          "**Checking account balance** (overdrawn (below 0 DM)) strongly pushed the decision towards rejection.",
-          "**Savings balance** (500-1,000 DM) moderately pushed the decision towards approval.",
-          "**Credit history** (all paid) slightly pushed the decision towards rejection."
+          "**Checking account balance: overdrawn (below 0 DM)** strongly pushed the decision towards rejection.",
+          "**Savings balance: 500-1,000 DM** moderately pushed the decision towards approval.",
+          "**Credit history: all loans at this bank repaid** slightly pushed the decision towards rejection."
         ],
         "summary": "Overall, the factors pointing towards rejection outweighed those pointing towards approval."
       }

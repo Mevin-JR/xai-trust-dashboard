@@ -45,7 +45,7 @@ def explain(factors: list[Factor], approved: bool, confidence: float, baseline_a
     reasons = []
     for f in top_factors(factors):
         direction = "towards approval" if f.shap > 0 else "towards rejection"
-        reasons.append(f"**{f.label}** ({f.value}) {strength(abs(f.shap) / total)} pushed the decision {direction}.")
+        reasons.append(f"**{f.label}: {f.value}** {strength(abs(f.shap) / total)} pushed the decision {direction}.")
 
     pro = sum(f.shap for f in factors if f.shap > 0)
     con = -sum(f.shap for f in factors if f.shap < 0)

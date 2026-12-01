@@ -15,6 +15,9 @@ uv run python -m xai.explain       # pick study cases, precompute explanations, 
 uv run python -m xai.consistency   # LIME vs SHAP agreement on the study cases -> artifacts/lime_shap_consistency.*
 uv run streamlit run app.py        # open http://localhost:8501
 uv run python -m xai.analysis      # statistical analysis of completed responses -> artifacts/analysis/
+                                   #   add --since YYYY-MM-DD (main study start) to leave out pilot sessions
+uv run python -m xai.cleanup       # list unfinished sessions; add --delete at the end of data collection
+uv run python -m xai.cleanup --withdraw CODE   # participant withdrawal: delete all answers under their code
 uv run pytest                      # tests for the plain-language generator and the analysis
 ```
 
@@ -30,7 +33,11 @@ Set two secrets in the app's **Settings > Secrets** (locally, in `.streamlit/sec
 ```toml
 DATABASE_URL = "postgresql://postgres.<project-ref>:<password>@<region>.pooler.supabase.com:5432/postgres"
 RESEARCHER_PASSWORD = "<choose one>"
+STUDY_OPEN = "false"   # set to "true" only after formal ethical approval
 ```
+
+- `STUDY_OPEN` keeps the participant link closed ("not open yet") until it is `"true"`. The researcher's
+  Participant preview still works while closed. Locally (SQLite) the study is always open.
 
 - `DATABASE_URL` is Supabase's **Session pooler** connection string (IPv4; the direct connection is IPv6-only).
   Tables are created on first use, with row-level security on so Supabase's public API cannot read them.
@@ -49,6 +56,8 @@ RESEARCHER_PASSWORD = "<choose one>"
 | `xai/eda.py` | Dataset summary (class balance, missing values, distributions, good-credit rate by category) |
 | `xai/consistency.py` | Compares LIME and SHAP top factors per case (top-1 match, top-3 overlap, direction) |
 | `xai/analysis.py` | Friedman / Cochran's Q across conditions, Wilcoxon vs black box (Holm), usefulness ranks, Spearman satisfaction vs trust |
+| `xai/questions.py` | "Most influential factor" options: SHAP's and LIME's top factor plus distractors |
+| `xai/cleanup.py` | Deletes unfinished sessions (promised in the ethics application) |
 | `xai/storage.py` | Anonymous SQLite storage, balanced Latin-square order of the four conditions |
 | `app.py` | Streamlit dashboard: Explore and Study modes |
 

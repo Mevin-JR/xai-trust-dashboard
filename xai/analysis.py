@@ -4,7 +4,7 @@ Per participant and condition it scores:
   trust          mean of the 6 trust items, reverse items recoded (6 - x)       1-5
   understand     self-rated understanding                                       1-5
   satisfaction   mean of the 4 explanation-satisfaction items (explained only)  1-5
-  factor_correct picked the top SHAP feature as most influential                0/1
+  factor_correct picked the most influential factor (LIME's in the LIME condition, SHAP's otherwise)  0/1
   forward_correct predicted the system's decision for a new applicant           0/1
 
 Tests (only completed participants are included):
@@ -15,7 +15,7 @@ Tests (only completed participants are included):
   SQ5         Spearman correlation between explanation satisfaction and trust.
   Reliability Cronbach's alpha for the trust and satisfaction scales.
 
-Run: uv run python -m xai.analysis
+Run: uv run python -m xai.analysis [--since YYYY-MM-DD]   (--since leaves out pilot sessions)
 """
 import json
 
@@ -52,7 +52,11 @@ def score(responses: pd.DataFrame) -> pd.DataFrame:
     out["trust"] = wide[TRUST].mean(axis=1)
     out["understand"] = wide["understand_self"]
     out["satisfaction"] = wide.reindex(columns=SATISFACTION).mean(axis=1)
-    out["factor_correct"] = wide["top_factor_correct"]
+    # Score against the explanation the participant saw: LIME's top factor in the LIME condition, SHAP's
+    # otherwise (the plain-language text is built from SHAP; with no explanation SHAP is the reference).
+    lime_match = wide["top_factor_matches_lime"] if "top_factor_matches_lime" in wide else wide["top_factor_correct"]
+    is_lime = wide.index.get_level_values("condition") == "lime"
+    out["factor_correct"] = wide["top_factor_correct"].where(~is_lime, lime_match)
     out["forward_correct"] = wide["forward_correct"]
     return out.reset_index()
 
@@ -100,7 +104,10 @@ def cochran_q(binary: pd.DataFrame) -> dict:
 def friedman(wide: pd.DataFrame) -> dict:
     if wide.nunique().le(1).all():
         return {"chi2": None, "p": None, "note": "no variation"}
-    chi2, p = stats.friedmanchisquare(*[wide[c] for c in wide.columns])
+    with np.errstate(invalid="ignore", divide="ignore"):
+        chi2, p = stats.friedmanchisquare(*[wide[c] for c in wide.columns])
+    if np.isnan(chi2) or np.isnan(p):  # every participant ranked the conditions identically
+        return {"chi2": None, "p": None, "note": "no variation within participants"}
     return {"chi2": round(float(chi2), 3), "p": round(float(p), 4)}
 
 
@@ -155,7 +162,16 @@ def analyse(responses: pd.DataFrame) -> dict:
 
 
 def main():
-    results = analyse(storage.export())
+    import argparse
+    parser = argparse.ArgumentParser(description="Analyse completed study sessions.")
+    parser.add_argument("--since", help="only participants who started on or after this date (YYYY-MM-DD), "
+                                        "e.g. the main study's first day, to leave out pilot sessions")
+    args = parser.parse_args()
+    responses = storage.export()
+    if args.since:
+        responses = responses[responses["started_at"] >= args.since]
+        print(f"Participants who started on or after {args.since}: {responses['pid'].nunique()}")
+    results = analyse(responses)
     OUT.mkdir(parents=True, exist_ok=True)
     scores = results.pop("_scores", None)
     if scores is not None:

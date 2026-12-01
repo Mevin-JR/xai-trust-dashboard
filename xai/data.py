@@ -28,7 +28,8 @@ LABELS = {
     "credit_amount": "Loan amount",
     "savings_status": "Savings balance",
     "employment": "Time in current job",
-    "installment_commitment": "Repayment burden (1-4)",
+    # Direction of this code is disputed (Groemping, 2019), so no "high/low" wording.
+    "installment_commitment": "Instalment rate (dataset category 1-4)",
     "other_parties": "Co-applicant or guarantor",
     "residence_since": "Years at current address",
     "property_magnitude": "Most valuable property",
@@ -56,15 +57,32 @@ VALUE_TEXT = {
         "1<=X<4": "1-4 years", "4<=X<7": "4-7 years", ">=7": "7 years or more",
     },
     "own_telephone": {"yes": "yes", "none": "no"},
-    "other_parties": {"none": "none"},
-    "other_payment_plans": {"none": "none"},
+    "other_parties": {"none": "none", "co applicant": "co-applicant", "guarantor": "guarantor"},
+    "other_payment_plans": {"none": "none", "bank": "with another bank", "stores": "with a store"},
+    "credit_history": {
+        "no credits/all paid": "no previous loans, or all repaid",
+        "all paid": "all loans at this bank repaid",
+        "existing paid": "current loans repaid on time so far",
+        "delayed previously": "some late repayments in the past",
+        "critical/other existing credit": "critical account, or loans at other banks",
+    },
+    "purpose": {
+        "radio/tv": "radio or TV", "furniture/equipment": "furniture or equipment",
+        "domestic appliance": "household appliance",
+    },
+    "housing": {"own": "owns home", "rent": "rents", "for free": "lives rent-free"},
+    "job": {
+        "unemp/unskilled non res": "unemployed or unskilled (non-resident)",
+        "unskilled resident": "unskilled worker",
+        "skilled": "skilled worker",
+        "high qualif/self emp/mgmt": "highly qualified, self-employed or manager",
+    },
 }
 
 UNITS = {
     "duration": "{:.0f} months",
     "credit_amount": "{:,.0f} DM",
     "age": "{:.0f} years",
-    "residence_since": "{:.0f} years",
 }
 
 
@@ -89,7 +107,14 @@ def label(feature: str) -> str:
     return LABELS.get(feature, feature.replace("_", " ").capitalize())
 
 
+# Unit word for numeric features, used in LIME rules such as "Loan duration > 12 (months)".
+RULE_UNITS = {"duration": "months", "credit_amount": "DM", "age": "years", "residence_since": "years"}
+
+
 def value_text(feature: str, value) -> str:
+    if feature == "residence_since":
+        n = int(round(float(value)))
+        return f"{n} year{'' if n == 1 else 's'}"
     if feature in UNITS:
         return UNITS[feature].format(float(value))
     if feature in NUMERIC:

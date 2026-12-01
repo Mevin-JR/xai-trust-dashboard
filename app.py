@@ -5,7 +5,6 @@ Run: uv run streamlit run app.py
 import hmac
 import html
 import json
-import random
 
 import matplotlib
 
@@ -13,7 +12,7 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 import streamlit as st
 
-from xai import storage, study_text
+from xai import questions, storage, study_text
 from xai.data import ARTIFACTS
 
 st.set_page_config(page_title="Loan application review", layout="wide")
@@ -37,6 +36,10 @@ STYLE = """
 .sheet-head h3 { margin:0; padding:0; font-size:1.1rem; font-weight:600; color:var(--ink); }
 .sheet-head span { font-size:0.85rem; color:var(--muted); font-variant-numeric:tabular-nums; }
 dl.fields { margin:0; }
+.code-card { max-width:26rem; margin:0.4rem 0 1.2rem; }
+.stApp .sheet p.code { margin:0; font-size:1.9rem; font-weight:800; letter-spacing:0.12em; color:var(--ink);
+                       font-variant-numeric:tabular-nums; }
+.stApp .sheet p.sheet-note { margin:0.8rem 0 0; font-size:0.8rem; color:var(--muted); }
 dl.fields div { display:grid; grid-template-columns:minmax(9rem, 45%) 1fr; gap:1rem; align-items:baseline;
                 border-bottom:1px dotted var(--rule); padding:0.38rem 0; }
 dl.fields dt { font-size:0.84rem; color:var(--muted); font-weight:400; }
@@ -199,7 +202,9 @@ def applicant_panel(case):
     fields = "".join(f"<div><dt>{html.escape(LABELS[f])}</dt><dd>{html.escape(v)}</dd></div>"
                      for f, v in case["applicant"].items())
     st.markdown(f"<div class='sheet'><div class='sheet-head'><h3>Loan application</h3>"
-                f"<span>Ref. {html.escape(case['id'])}</span></div><dl class='fields'>{fields}</dl></div>",
+                f"<span>Ref. {html.escape(case['id'])}</span></div><dl class='fields'>{fields}</dl>"
+                f"<p class='sheet-note'>A historical application from a public research dataset (Germany, 1994). "
+                f"Amounts are in Deutsche Mark (DM).</p></div>",
                 unsafe_allow_html=True)
 
 
@@ -427,6 +432,8 @@ def sidebar():
     total, done = storage.counts()
     sb.markdown(f"{total} participants started, {done} completed.")
     sb.caption(f"Participant link (responses saved to {storage.backend()})")
+    if not study_is_open():
+        sb.caption("Closed to participants until the STUDY_OPEN secret is set to true.")
     sb.code(participant_link(), language=None)
     if total:
         sb.download_button("Download responses (CSV)", storage.export().to_csv(index=False),
@@ -548,19 +555,32 @@ def lock_taken_ranks(kinds):
 
 
 def factor_question(q, case, key):
-    """'Which factor influenced the decision most?' Correct answer = top SHAP feature."""
-    ranked = sorted(case["shap"], key=lambda f: abs(case["shap"][f]), reverse=True)
-    rng = random.Random(case["id"])
-    options = [ranked[0], *rng.sample(ranked[4:], 3)]
-    rng.shuffle(options)
+    """'Which factor influenced the decision most?' Scored against the explanation the participant saw."""
+    options, shap_top, lime_top = questions.factor_options(case)
     answer = q.ask("Which factor do you think influenced the system's recommendation the most?",
                    options, key, format_func=LABELS.get)
-    return {"top_factor_answer": answer, "top_factor_correct": answer == ranked[0]}
+    return {"top_factor_answer": answer, "top_factor_correct": answer == shap_top,
+            "top_factor_matches_lime": answer == lime_top}
 
 
-def study():
+def study_is_open() -> bool:
+    """Online, the participant link stays closed until the STUDY_OPEN secret is set to true (after ethical
+    approval). Locally (SQLite) it is always open for development and testing."""
+    if not storage.backend().startswith("Supabase"):
+        return True
+    try:
+        return str(st.secrets.get("STUDY_OPEN", "false")).lower() == "true"
+    except Exception:
+        return False
+
+
+def study(preview=False):
     s = st.session_state
     s.setdefault("step", "consent")
+    if not preview and not study_is_open():
+        st.title("How do people judge AI loan decisions?", anchor=False)
+        st.markdown(study_text.CLOSED)
+        return
 
     if s.step == "consent":
         st.title("How do people judge AI loan decisions?", anchor=False)
@@ -658,7 +678,11 @@ def study():
     else:
         st.title("Thank you!", anchor=False)
         st.markdown("Your responses have been saved.")
-        st.markdown(study_text.DEBRIEF)
+        st.markdown(f"<div class='sheet code-card'><div class='sheet-head'><h3>Your participant code</h3></div>"
+                    f"<p class='code'>{html.escape(s.pid)}</p>"
+                    f"<p class='sheet-note'>Keep this code if you might want to withdraw your answers within "
+                    f"{study_text.WITHDRAW_DAYS} days (see below).</p></div>", unsafe_allow_html=True)
+        st.markdown(study_text.debrief(s.pid))
         st.markdown("You can now close this page.")
 
     info_button()
@@ -673,4 +697,4 @@ elif researcher_unlocked():
     if opts["mode"] == "Explore":
         explore(opts["cid"], opts["compare"], opts["top"], opts["show_outcome"])
     else:
-        study()
+        study(preview=True)

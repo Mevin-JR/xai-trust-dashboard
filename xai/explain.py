@@ -6,6 +6,8 @@ same explanation and the dashboard responds instantly.
 Run: uv run python -m xai.explain   (after xai.train)
 """
 import json
+import math
+import re
 
 import joblib
 import matplotlib
@@ -18,7 +20,7 @@ import shap
 from lime.lime_tabular import LimeTabularExplainer
 
 from . import narrative
-from .data import ARTIFACTS, NUMERIC, label, value_text
+from .data import ARTIFACTS, NUMERIC, RULE_UNITS, label, value_text
 
 SEED = 42
 LIME_SAMPLES = 5000
@@ -54,6 +56,19 @@ def shap_by_feature(pipeline, X: pd.DataFrame) -> tuple[np.ndarray, float]:
     # Reorder to match X's column order.
     summed = summed[:, [order.index(c) for c in X.columns]]
     return summed, float(base)
+
+
+def readable_rule(rule: str, feature: str) -> str:
+    """LIME's rule text for participants: 'Loan duration <= 12.00' -> 'Loan duration \u2264 12 (months)',
+    'Housing=rents' -> 'Housing: rents'."""
+    if feature not in NUMERIC:
+        return rule.replace("=", ": ", 1)
+    # All values in the data are whole numbers, so rounding a threshold down keeps every rule true
+    # (x <= 1365.5 is x <= 1365; x > 1365.5 is x > 1365).
+    rule = re.sub(r"\d+(?:\.\d+)?", lambda m: f"{math.floor(float(m.group())):,}", rule)
+    rule = rule.replace("<=", "\u2264").replace(">=", "\u2265")
+    unit = RULE_UNITS.get(feature)
+    return f"{rule} ({unit})" if unit else rule
 
 
 class LimeAdapter:
@@ -94,7 +109,7 @@ class LimeAdapter:
         exp = self.explainer.explain_instance(
             self.encode(row)[0], self.predict_proba, num_features=LIME_FEATURES,
             num_samples=LIME_SAMPLES, labels=(1,))
-        return [{"feature": self.columns[i], "rule": rule, "weight": float(w)}
+        return [{"feature": self.columns[i], "rule": readable_rule(rule, self.columns[i]), "weight": float(w)}
                 for (i, w), (rule, _) in zip(exp.as_map()[1], exp.as_list(label=1))]
 
 

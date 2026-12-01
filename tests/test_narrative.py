@@ -12,7 +12,8 @@ def factors():
 
 def test_reasons_follow_shap_order_and_sign():
     out = explain(factors(), approved=False, confidence=0.6)
-    assert [r.split("**")[1] for r in out["reasons"]] == ["Loan duration", "Checking account balance", "Loan purpose"]
+    assert [r.split("**")[1].split(":")[0] for r in out["reasons"]] == ["Loan duration", "Checking account balance", "Loan purpose"]
+    assert out["reasons"][0].startswith("**Loan duration: 48 months**")
     assert "towards rejection" in out["reasons"][0]
     assert "towards approval" in out["reasons"][1]
     assert "towards rejection" in out["reasons"][2]

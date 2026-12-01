@@ -93,7 +93,7 @@ def complete(pid: str):
 
 def export() -> pd.DataFrame:
     with _engine().connect() as con:
-        return pd.read_sql(text("""SELECT r.*, p.order_idx, p.completed_at FROM responses r
+        return pd.read_sql(text("""SELECT r.*, p.order_idx, p.started_at, p.completed_at FROM responses r
                                    JOIN participants p USING (pid) ORDER BY r.pid, r.block"""), con)
 
 

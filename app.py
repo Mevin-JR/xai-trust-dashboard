@@ -13,7 +13,7 @@ import matplotlib.pyplot as plt
 import streamlit as st
 
 from xai import questions, storage, study_text
-from xai.data import ARTIFACTS
+from xai.data import ARTIFACTS, SECTIONS
 
 st.set_page_config(page_title="Loan application review", layout="wide")
 
@@ -36,6 +36,9 @@ STYLE = """
 .sheet-head h3 { margin:0; padding:0; font-size:1.1rem; font-weight:600; color:var(--ink); }
 .sheet-head span { font-size:0.85rem; color:var(--muted); font-variant-numeric:tabular-nums; }
 dl.fields { margin:0; }
+.stApp .sheet h4.form-section { margin:1rem 0 0.1rem; padding:0; font-size:0.92rem; font-weight:700;
+                                color:var(--ink); }
+.stApp .sheet .sheet-head + h4.form-section { margin-top:0.2rem; }
 .code-card { max-width:26rem; margin:0.4rem 0 1.2rem; }
 .stApp .sheet p.code { margin:0; font-size:1.9rem; font-weight:800; letter-spacing:0.12em; color:var(--ink);
                        font-variant-numeric:tabular-nums; }
@@ -43,12 +46,15 @@ dl.fields { margin:0; }
 dl.fields div { display:grid; grid-template-columns:minmax(9rem, 45%) 1fr; gap:1rem; align-items:baseline;
                 border-bottom:1px dotted var(--rule); padding:0.38rem 0; }
 dl.fields dt { font-size:0.84rem; color:var(--muted); font-weight:400; }
-dl.fields dd { margin:0; font-size:0.95rem; font-weight:500; color:var(--ink); }
+dl.fields dd { margin:0; font-size:0.95rem; font-weight:500; color:var(--ink); min-width:0;
+               overflow-wrap:anywhere; }
 
 /* The system's assessment: a second sheet beside the application, coloured by its decision. */
 .sheet.assessment { margin-bottom:1.1rem; }
 .sheet.assessment.approve { border-top-color:var(--approve); --decision:var(--approve); }
 .sheet.assessment.reject { border-top-color:var(--reject); --decision:var(--reject); }
+.sheet.assessment.hidden { border-top-color:var(--muted); --decision:var(--muted); }
+.stApp .sheet.assessment.hidden p.decision { font-size:1.7rem; }
 .stApp .sheet p.decision { margin:0 0 0.9rem; font-size:2.6rem; font-weight:800; line-height:1; letter-spacing:-0.02em;
             color:var(--decision); }
 .meter .track { position:relative; height:10px; border-radius:5px;
@@ -130,6 +136,12 @@ dl.fields dd { margin:0; font-size:0.95rem; font-weight:500; color:var(--ink); }
 [class*="st-key-clear_"] button:hover p { color:var(--ink); }
 @media (max-width:640px) { [class*="st-key-clear_"] { margin-left:0; } }
 
+/* The brief under each part's title. */
+.brief { max-width:46rem; margin:-0.3rem 0 1.2rem; padding:0.6rem 0.9rem; border-left:4px solid var(--ink);
+         background:#EEF2F0; }
+.brief-step { display:block; font-size:0.8rem; font-weight:700; color:var(--muted); }
+.stApp .brief p { margin:0.15rem 0 0; font-size:0.95rem; color:var(--ink); line-height:1.45; }
+
 /* Why the button is disabled. */
 .st-key-gate [data-testid="stElementContainer"] { align-self:flex-end; width:auto !important; }
 .gate { margin:1rem 0 0.4rem; font-size:0.92rem; color:var(--reject); font-weight:500; text-align:right; }
@@ -199,13 +211,24 @@ LABELS = EXP["labels"]
 # ---------- rendering ----------
 
 def applicant_panel(case):
-    fields = "".join(f"<div><dt>{html.escape(LABELS[f])}</dt><dd>{html.escape(v)}</dd></div>"
-                     for f, v in case["applicant"].items())
+    sections = []
+    for title, features in SECTIONS:
+        fields = "".join(f"<div><dt>{html.escape(LABELS[f])}</dt><dd>{html.escape(case['applicant'][f])}</dd></div>"
+                         for f in features)
+        sections.append(f"<h4 class='form-section'>{html.escape(title)}</h4><dl class='fields'>{fields}</dl>")
     st.markdown(f"<div class='sheet'><div class='sheet-head'><h3>Loan application</h3>"
-                f"<span>Ref. {html.escape(case['id'])}</span></div><dl class='fields'>{fields}</dl>"
+                f"<span>Ref. {html.escape(case['id'])}</span></div>{''.join(sections)}"
                 f"<p class='sheet-note'>A historical application from a public research dataset (Germany, 1994). "
                 f"Amounts are in Deutsche Mark (DM).</p></div>",
                 unsafe_allow_html=True)
+
+
+def hidden_assessment():
+    """The assessment sheet in the same place as on the review page, with the recommendation withheld."""
+    st.markdown("<div class='sheet assessment hidden'><div class='sheet-head'><h3>System assessment</h3></div>"
+                "<p class='decision'>Recommendation hidden</p>"
+                "<p class='sheet-note'>The system has assessed this application. Predict its recommendation in the "
+                "questions below.</p></div>", unsafe_allow_html=True)
 
 
 def prediction_card(case, show_outcome=False):
@@ -554,6 +577,26 @@ def lock_taken_ranks(kinds):
         st.markdown(f"<style>{' '.join(rules)}</style>", unsafe_allow_html=True)
 
 
+# What each part asks of the participant. Worded neutrally: it says what is on screen, never how to judge it.
+SHOWN = {
+    "black_box": "the system's recommendation, this time without an explanation",
+    "lime": "the system's recommendation, with a chart explaining it",
+    "shap": "the system's recommendation, with a chart explaining it",
+    "plain_language": "the system's recommendation, with a short written explanation",
+}
+REVIEW_BRIEF = ("Read the loan application and {shown}. Then answer the questions below: which factor you think "
+                "mattered most, and how you see the system. There are no right or wrong answers about your views.")
+PREDICT_BRIEF = ("Here is a new applicant. The system has assessed this application, but its recommendation is "
+                 "hidden. Read the application and predict what you think the system recommended, based on what "
+                 "you have seen so far.")
+
+
+def part_brief(step, text):
+    """The short instruction under each part's title; step 1 = review, step 2 = predict."""
+    st.markdown(f"<div class='brief'><span class='brief-step'>Step {step} of 2</span>"
+                f"<p>{html.escape(text)}</p></div>", unsafe_allow_html=True)
+
+
 def factor_question(q, case, key):
     """'Which factor influenced the decision most?' Scored against the explanation the participant saw."""
     options, shap_top, lime_top = questions.factor_options(case)
@@ -615,6 +658,7 @@ def study(preview=False):
         if s.step == "explained":
             case = EXP["cases"][spec["explained"]]
             st.title(f"Part {block + 1}: review this decision", anchor=False)
+            part_brief(1, REVIEW_BRIEF.format(shown=SHOWN[condition]))
             show_case(case, condition)
             with st.container(key=f"sheet_{key}"):
                 q = Questionnaire(key)
@@ -632,13 +676,12 @@ def study(preview=False):
         else:
             case = EXP["cases"][spec["forward"]]
             st.title(f"Part {block + 1}: predict the system", anchor=False)
-            form, intro = st.columns([1, 1], gap="large")
+            part_brief(2, PREDICT_BRIEF)
+            form, assessment = st.columns([1, 1], gap="large")
             with form:
                 applicant_panel(case)
-            with intro:
-                st.markdown("Here is a **new** applicant. The system has assessed this application, but its "
-                            "recommendation is hidden.\n\nRead the application, then answer the two questions "
-                            "below: what do you think the system recommended, based on what you have seen so far?")
+            with assessment:
+                hidden_assessment()
             with st.container(key=f"sheet_{key}"):
                 q = Questionnaire(key)
                 q.section("Your prediction")

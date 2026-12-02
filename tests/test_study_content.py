@@ -265,3 +265,45 @@ def test_researcher_preview_works_while_closed(monkeypatch):
     at.session_state["mode"] = "Participant preview"
     at.run()
     assert at.checkbox, "preview should show the consent page even while the study is closed"
+
+
+# ---------- application sections and part briefs ----------
+
+def test_sections_cover_every_field_exactly_once():
+    from xai.data import SECTIONS
+    grouped = [f for _, features in SECTIONS for f in features]
+    assert len(grouped) == len(set(grouped))
+    for case in CASES.values():
+        assert set(grouped) == set(case["applicant"]), "every shown field belongs to one section"
+
+
+def test_every_part_shows_its_brief_and_the_sectioned_form():
+    at = AppTest.from_file(APP, default_timeout=60)
+    at.query_params["mode"] = "study"
+    at.run()
+    at.checkbox[0].check().run()
+    button(at, "Start").click().run()
+    for r in at.radio:
+        pick(r, 0)
+    at.run()
+    button(at, "Continue").click().run()
+    seen = set()
+    for _ in range(4):
+        cond = at.session_state["order"][at.session_state["block"]]
+        page = " ".join(m.value for m in at.markdown)
+        assert "Step 1 of 2" in page and "Read the loan application" in page
+        assert ("without an explanation" in page) == (cond == "black_box")
+        assert all(f">{t}<" in page for t in ("Loan details", "Financial situation", "Personal and employment"))
+        seen.add(cond)
+        for r in at.radio:
+            pick(r, 0)
+        at.run()
+        button(at, "Next").click().run()
+        page = " ".join(m.value for m in at.markdown)
+        assert "Step 2 of 2" in page and "recommendation is hidden" in page
+        assert ">Loan details<" in page
+        for r in at.radio:
+            pick(r, 0)
+        at.run()
+        button(at, "Next").click().run()
+    assert seen == set(storage.CONDITIONS)

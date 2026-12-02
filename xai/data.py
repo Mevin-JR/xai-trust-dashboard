@@ -42,6 +42,16 @@ LABELS = {
     "own_telephone": "Registered telephone",
 }
 
+# Sections of the loan application, in display order. Every feature appears in exactly one section,
+# and every page (study and researcher view) shows the same grouping.
+SECTIONS = [
+    ("Loan details", ["credit_amount", "duration", "purpose", "installment_commitment", "other_parties"]),
+    ("Financial situation", ["checking_status", "savings_status", "credit_history", "existing_credits",
+                             "other_payment_plans", "property_magnitude"]),
+    ("Personal and employment", ["age", "num_dependents", "housing", "residence_since", "employment", "job",
+                                 "own_telephone"]),
+]
+
 VALUE_TEXT = {
     "checking_status": {
         "<0": "overdrawn (below 0 DM)", "0<=X<200": "0-200 DM",

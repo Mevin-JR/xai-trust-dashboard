@@ -157,6 +157,8 @@ dl.fields dd { margin:0; font-size:0.95rem; font-weight:500; color:var(--ink); m
 .brief-step { display:block; font-size:0.8rem; font-weight:700; color:var(--muted); }
 .stApp .brief p { margin:0.15rem 0 0; font-size:0.95rem; color:var(--ink); line-height:1.45; }
 
+.st-key-scroll_top { display:none; }
+
 /* Why the button is disabled. */
 .st-key-gate [data-testid="stElementContainer"] { align-self:flex-end; width:auto !important; }
 .gate { margin:1rem 0 0.4rem; font-size:0.92rem; color:var(--reject); font-weight:500; text-align:right; }
@@ -642,9 +644,24 @@ def study_is_open() -> bool:
         return False
 
 
+def scroll_to_top(page):
+    """Start each new study page at the top. Streamlit keeps the scroll position across reruns, so on a phone the
+    next part would otherwise open where the previous Next button was. The page id makes the snippet new (and so
+    run) only when the page changes, not on every answer."""
+    with st.container(key="scroll_top"):
+        st.html(f"""<script data-page="{html.escape(page)}">
+            for (const el of [document.scrollingElement, ...document.querySelectorAll(
+                    '[data-testid="stMain"], [data-testid="stAppViewContainer"], section.main, .stMain')]) {{
+                if (el) el.scrollTop = 0;
+            }}
+            window.scrollTo(0, 0);
+        </script>""", unsafe_allow_javascript=True)
+
+
 def study(preview=False):
     s = st.session_state
     s.setdefault("step", "consent")
+    scroll_to_top(f"{s.step}-{s.get('block', 0)}")
     if not preview and not study_is_open():
         st.title("How do people judge AI loan decisions?", anchor=False)
         st.markdown(study_text.CLOSED)

@@ -13,7 +13,7 @@ import matplotlib.pyplot as plt
 import streamlit as st
 
 from xai import questions, storage, study_text
-from xai.data import ARTIFACTS, SECTIONS
+from xai.data import ARTIFACTS, DEFINITIONS, SECTIONS
 
 st.set_page_config(page_title="Loan application review", layout="wide")
 
@@ -36,6 +36,21 @@ STYLE = """
 .sheet-head h3 { margin:0; padding:0; font-size:1.1rem; font-weight:600; color:var(--ink); }
 .sheet-head span { font-size:0.85rem; color:var(--muted); font-variant-numeric:tabular-nums; }
 dl.fields { margin:0; }
+/* Term definitions: hovering, focusing or tapping a field name shows what it means. */
+.stApp .sheet p.terms-hint { display:flex; align-items:center; gap:0.4rem; margin:0 0 0.4rem; font-size:0.8rem;
+                             color:var(--muted); }
+.info-mark { display:inline-flex; flex:none; align-items:center; justify-content:center; width:0.95rem;
+             height:0.95rem; border:1px solid var(--muted); border-radius:50%; font-size:0.62rem; font-weight:700;
+             font-style:normal; color:var(--muted); line-height:1; }
+.term { position:relative; cursor:pointer; text-decoration:underline dotted var(--muted); text-underline-offset:3px; }
+.term:hover, .term:focus { color:var(--ink); text-decoration-color:var(--ink); outline:none; }
+.term:focus-visible { outline:2px solid var(--approve); outline-offset:2px; }
+.term::after { content:attr(data-tip); position:absolute; left:0; top:calc(100% + 0.45rem); z-index:30;
+               width:15rem; padding:0.5rem 0.65rem; border-radius:4px; background:var(--ink); color:#FFFFFF;
+               font-size:0.8rem; font-weight:400; line-height:1.4; text-align:left; white-space:normal;
+               box-shadow:0 4px 12px rgba(30,42,51,0.25); opacity:0; visibility:hidden; pointer-events:none; }
+.term:hover::after, .term:focus::after { opacity:1; visibility:visible; }
+@media (prefers-reduced-motion:no-preference) { .term::after { transition:opacity 0.12s ease-out; } }
 .stApp .sheet h4.form-section { margin:1rem 0 0.1rem; padding:0; font-size:0.92rem; font-weight:700;
                                 color:var(--ink); }
 .stApp .sheet .sheet-head + h4.form-section { margin-top:0.2rem; }
@@ -210,14 +225,24 @@ LABELS = EXP["labels"]
 
 # ---------- rendering ----------
 
+def term(feature):
+    """A field name that shows its definition on hover, keyboard focus or tap."""
+    text = html.escape(DEFINITIONS[feature], quote=True)
+    return (f"<span class='term' tabindex='0' aria-label='{html.escape(LABELS[feature], quote=True)}: {text}' "
+            f"data-tip='{text}'>{html.escape(LABELS[feature])}</span>")
+
+
 def applicant_panel(case):
     sections = []
     for title, features in SECTIONS:
-        fields = "".join(f"<div><dt>{html.escape(LABELS[f])}</dt><dd>{html.escape(case['applicant'][f])}</dd></div>"
-                         for f in features)
+        fields = "".join(f"<div><dt>{term(f)}</dt>"
+                         f"<dd>{html.escape(case['applicant'][f])}</dd></div>" for f in features)
         sections.append(f"<h4 class='form-section'>{html.escape(title)}</h4><dl class='fields'>{fields}</dl>")
     st.markdown(f"<div class='sheet'><div class='sheet-head'><h3>Loan application</h3>"
-                f"<span>Ref. {html.escape(case['id'])}</span></div>{''.join(sections)}"
+                f"<span>Ref. {html.escape(case['id'])}</span></div>"
+                f"<p class='terms-hint'><span class='info-mark' aria-hidden='true'>i</span>"
+                f"Unsure what a term means? Hover over it to see a short definition.</p>"
+                f"{''.join(sections)}"
                 f"<p class='sheet-note'>A historical application from a public research dataset (Germany, 1994). "
                 f"Amounts are in Deutsche Mark (DM).</p></div>",
                 unsafe_allow_html=True)

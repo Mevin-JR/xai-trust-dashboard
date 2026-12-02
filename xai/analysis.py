@@ -15,7 +15,8 @@ Tests (only completed participants are included):
   SQ5         Spearman correlation between explanation satisfaction and trust.
   Reliability Cronbach's alpha for the trust and satisfaction scales.
 
-Run: uv run python -m xai.analysis [--since YYYY-MM-DD]   (--since leaves out pilot sessions)
+Run: uv run python -m xai.analysis [--since YYYY-MM-DD] [--csv responses.csv]
+     --since leaves out pilot sessions; --csv analyses a file exported from the researcher view
 """
 import json
 
@@ -33,7 +34,7 @@ AGREE_POINTS = 5  # Strongly disagree (1) ... Strongly agree (5)
 TRUST = ["trust_1", "trust_2", "trust_3", "trust_4", "trust_5_rev", "trust_6_rev"]
 SATISFACTION = ["sat_1", "sat_2", "sat_3", "sat_4"]
 RANKS = {"rank_lime": "lime", "rank_shap": "shap", "rank_plain-language": "plain_language"}
-MIN_PARTICIPANTS = 3
+MIN_PARTICIPANTS = 3  # fewer than this: averages only, no significance tests
 
 
 def as_number(series: pd.Series) -> pd.Series:
@@ -124,19 +125,25 @@ def versus_black_box(wide: pd.DataFrame) -> dict:
 def analyse(responses: pd.DataFrame) -> dict:
     completed = responses.dropna(subset=["completed_at"])
     n = completed["pid"].nunique()
-    if n < MIN_PARTICIPANTS:
-        return {"participants": n, "note": f"At least {MIN_PARTICIPANTS} completed participants are needed."}
+    if n == 0:
+        return {"participants": 0, "note": "No completed sessions yet."}
 
     scores = score(completed)
-    by_cond = lambda m: scores.pivot(index="pid", columns="condition", values=m)[CONDITIONS].dropna()
-
     means = scores.groupby("condition")[["trust", "understand", "satisfaction", "factor_correct",
                                          "forward_correct"]].mean().round(3).reindex(CONDITIONS)
+    condition_means = means.astype(object).where(means.notna(), None).to_dict(orient="index")
+    if n < MIN_PARTICIPANTS:
+        # Enough to check the data (e.g. a pilot), not enough for reliability or significance tests.
+        return {"participants": n, "condition_means": condition_means,
+                "note": f"Averages only: significance tests and reliability need at least {MIN_PARTICIPANTS} "
+                        "completed participants."}
+
+    by_cond = lambda m: scores.pivot(index="pid", columns="condition", values=m)[CONDITIONS].dropna()
     results = {"participants": n,
                "reliability_cronbach_alpha": {
                    "trust": cronbach_alpha(item_responses(completed, TRUST)),
                    "satisfaction": cronbach_alpha(item_responses(completed, SATISFACTION))},
-               "condition_means": means.astype(object).where(means.notna(), None).to_dict(orient="index")}
+               "condition_means": condition_means}
     for m in ("trust", "understand"):
         wide = by_cond(m)
         results[m] = {"friedman": friedman(wide), "vs_black_box": versus_black_box(wide)}
@@ -161,23 +168,44 @@ def analyse(responses: pd.DataFrame) -> dict:
     return results
 
 
+def preview(responses: pd.DataFrame) -> pd.DataFrame:
+    """Per-participant scores for each condition, for checking data before there are enough for statistics."""
+    completed = responses.dropna(subset=["completed_at"])
+    if completed.empty:
+        return pd.DataFrame()
+    scores = score(completed)
+    scores["condition"] = pd.Categorical(scores["condition"], CONDITIONS, ordered=True)
+    return scores.sort_values(["pid", "condition"]).round(2)
+
+
 def main():
     import argparse
     parser = argparse.ArgumentParser(description="Analyse completed study sessions.")
     parser.add_argument("--since", help="only participants who started on or after this date (YYYY-MM-DD), "
                                         "e.g. the main study's first day, to leave out pilot sessions")
+    parser.add_argument("--csv", help="analyse a CSV exported from the researcher view instead of the database")
     args = parser.parse_args()
-    responses = storage.export()
+    responses = pd.read_csv(args.csv, dtype={"pid": str, "value": str}) if args.csv else storage.export()
     if args.since:
         responses = responses[responses["started_at"] >= args.since]
         print(f"Participants who started on or after {args.since}: {responses['pid'].nunique()}")
+    n_started = responses["pid"].nunique()
+    n_done = responses.dropna(subset=["completed_at"])["pid"].nunique()
+    print(f"Source: {args.csv or storage.backend()} | participants with answers: {n_started}, completed: {n_done}")
+
     results = analyse(responses)
     OUT.mkdir(parents=True, exist_ok=True)
     scores = results.pop("_scores", None)
-    if scores is not None:
+    if scores is None:  # too few participants for statistics: show each participant's scores instead
+        scores = preview(responses)
+        if not scores.empty:
+            print("\nScores per participant and condition (trust, understanding and satisfaction on 1-5; "
+                  "factor_correct and forward_correct are 1 = right, 0 = wrong):")
+            print(scores.to_string(index=False))
+    if scores is not None and not scores.empty:
         scores.to_csv(OUT / "scores_by_condition.csv", index=False)
     (OUT / "results.json").write_text(json.dumps(results, indent=2))
-    print(json.dumps(results, indent=2))
+    print("\n" + json.dumps(results, indent=2))
 
 
 if __name__ == "__main__":

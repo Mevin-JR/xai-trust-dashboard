@@ -3,3 +3,6 @@ __pycache__/
 data/*.db
 .streamlit/secrets.toml
 .DS_Store
+data/*.csv
+artifacts/analysis/scores_by_condition.csv
+artifacts/analysis/

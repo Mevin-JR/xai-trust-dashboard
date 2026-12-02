@@ -42,6 +42,32 @@ LABELS = {
     "own_telephone": "Registered telephone",
 }
 
+# Plain-language definitions shown when a participant hovers or taps the info icon next to a field. They say
+# what each term means, never how it affects the decision, and are the same in every condition.
+DEFINITIONS = {
+    "credit_amount": "The amount of money the applicant asked to borrow, in Deutsche Mark (DM).",
+    "duration": "How long the applicant would have to repay the loan.",
+    "purpose": "What the applicant wants to use the loan for.",
+    "installment_commitment": "A category from the original dataset (1 to 4) describing how large the loan "
+                              "repayments are compared with the applicant's income.",
+    "other_parties": "Whether someone else shares responsibility for the loan. A co-applicant borrows jointly; a "
+                     "guarantor promises to repay if the applicant cannot.",
+    "checking_status": "How much money is in the applicant's everyday (current) account at the bank.",
+    "savings_status": "How much money the applicant has in savings accounts or bonds.",
+    "credit_history": "How the applicant has repaid loans in the past.",
+    "existing_credits": "How many loans the applicant already has at this bank.",
+    "other_payment_plans": "Whether the applicant is also paying off other instalment plans, for example with "
+                           "another bank or a store.",
+    "property_magnitude": "The most valuable thing the applicant owns, such as a home, life insurance or a car.",
+    "age": "The applicant's age in years.",
+    "num_dependents": "How many people the applicant supports financially, such as children.",
+    "housing": "Whether the applicant owns their home, rents, or lives rent-free.",
+    "residence_since": "How long the applicant has lived at their current address.",
+    "employment": "How long the applicant has been in their current job.",
+    "job": "The kind of work the applicant does.",
+    "own_telephone": "Whether a telephone was registered in the applicant's name (the data is from the 1990s).",
+}
+
 # Sections of the loan application, in display order. Every feature appears in exactly one section,
 # and every page (study and researcher view) shows the same grouping.
 SECTIONS = [
@@ -129,4 +155,5 @@ def value_text(feature: str, value) -> str:
         return UNITS[feature].format(float(value))
     if feature in NUMERIC:
         return f"{float(value):.0f}"
-    return VALUE_TEXT.get(feature, {}).get(str(value), str(value).replace("/", " / "))
+    text = VALUE_TEXT.get(feature, {}).get(str(value), str(value).replace("/", " / "))
+    return text[:1].upper() + text[1:]  # sentence case: "Radio or TV", "Current loans repaid on time so far"

@@ -307,3 +307,27 @@ def test_every_part_shows_its_brief_and_the_sectioned_form():
         at.run()
         button(at, "Next").click().run()
     assert seen == set(storage.CONDITIONS)
+
+
+@pytest.mark.parametrize("cid", list(CASES))
+def test_values_start_with_a_capital_letter(cid):
+    for feature, value in CASES[cid]["applicant"].items():
+        assert not value[:1].islower(), f"{LABELS[feature]}: {value!r}"
+
+
+def test_every_field_name_shows_its_definition():
+    from xai.data import DEFINITIONS, SECTIONS
+    fields = [f for _, features in SECTIONS for f in features]
+    assert set(DEFINITIONS) == set(fields) and all(DEFINITIONS[f].strip() for f in fields)
+    at = AppTest.from_file(APP, default_timeout=60)
+    at.query_params["mode"] = "study"
+    at.run()
+    at.checkbox[0].check().run()
+    button(at, "Start").click().run()
+    for r in at.radio:
+        pick(r, 0)
+    at.run()
+    button(at, "Continue").click().run()
+    sheet = next(m.value for m in at.markdown if "Loan application" in m.value and "dl class" in m.value)
+    assert sheet.count("class='term'") == len(fields) and sheet.count("class='info-mark'") == 1
+    assert "Unsure what a term means?" in sheet

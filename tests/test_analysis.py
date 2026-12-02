@@ -50,9 +50,17 @@ def test_no_effect_is_not_significant():
     assert res["trust"]["friedman"]["p"] > 0.05
 
 
-def test_too_few_participants():
+def test_too_few_participants_gives_averages_but_no_tests():
     res = analysis.analyse(simulated_responses(n=2))
-    assert "note" in res
+    assert "note" in res and res["participants"] == 2
+    assert set(res["condition_means"]) == set(analysis.CONDITIONS)
+    assert "trust" not in res and "reliability_cronbach_alpha" not in res  # no tests on 2 people
+
+
+def test_no_completed_sessions_does_not_crash():
+    empty = simulated_responses(n=2)
+    empty["completed_at"] = None
+    assert analysis.analyse(empty) == {"participants": 0, "note": "No completed sessions yet."}
 
 
 def test_satisfaction_only_for_explained_conditions():

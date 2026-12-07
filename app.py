@@ -6,13 +6,16 @@ import hmac
 import html
 import json
 
+from datetime import date, datetime, timezone
+
 import matplotlib
 
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
+import pandas as pd
 import streamlit as st
 
-from xai import questions, storage, study_text
+from xai import analysis, progress, questions, storage, study_text
 from xai.data import ARTIFACTS, DEFINITIONS, SECTIONS
 
 st.set_page_config(page_title="Loan application review", layout="wide")
@@ -445,8 +448,9 @@ def sidebar():
     sb = st.sidebar
     sb.markdown("## Loan review lab")
     sb.caption("XAI trust study, MSc in Artificial Intelligence, NCI")
-    mode = sb.segmented_control("Mode", ["Explore", "Participant preview"], default="Explore",
-                                key="mode", help="Participant preview runs the study exactly as participants see it.")
+    mode = sb.segmented_control("Mode", ["Explore", "Participant preview", "Analysis"], default="Explore",
+                                key="mode", help="Participant preview runs the study exactly as participants see it. "
+                                                 "Analysis tracks participation and runs the statistics.")
     mode = mode or "Explore"
     settings = {"mode": mode}
 
@@ -493,6 +497,302 @@ def sidebar():
     sb.caption(f"Model: {m['chosen'].replace('_', ' ')}, cross-validated ROC-AUC "
                f"{m['results'][m['chosen']]['cv']['roc_auc']:.2f}")
     return settings
+
+
+# ---------- analysis mode ----------
+
+CONDITION_NAMES = {"black_box": "No explanation", "lime": "LIME", "shap": "SHAP", "plain_language": "Plain language"}
+CONDITION_COLOURS = {"black_box": "#9AA7AD", "lime": "#4E6472", "shap": "#1F5FA8", "plain_language": "#2E7D6B"}
+MEASURES = {"trust": "Trust (1-5)", "understand": "Self-rated understanding (1-5)",
+            "satisfaction": "Explanation satisfaction (1-5)", "factor_correct": "Picked the top factor",
+            "forward_correct": "Predicted the next decision"}
+
+
+@st.cache_data(ttl=60, show_spinner="Loading responses...")
+def load_study_data(database: str):
+    """Participants and responses, read-only. `database` keys the cache so it never mixes databases."""
+    return storage.participants(), storage.export(), datetime.now(timezone.utc)
+
+
+def funnel_chart(table):
+    labels, values = table["page"].tolist()[::-1], table["participants"].tolist()[::-1]
+    fig, ax = plt.subplots(figsize=(7.2, 0.36 * len(labels) + 0.7))
+    fig.patch.set_alpha(0)
+    ax.set_facecolor("none")
+    bars = ax.barh(labels, values, color=[APPROVE if l == progress.COMPLETED else INK for l in labels], height=0.6)
+    ax.bar_label(bars, padding=4, color=INK, fontsize=9)
+    ax.set_xlabel("Participants who reached this page", color=MUTED, fontsize=9)
+    ax.tick_params(colors=INK, labelsize=9, length=0)
+    ax.set_xlim(0, max(values + [1]) * 1.12)
+    ax.spines[["top", "right", "left"]].set_visible(False)
+    ax.spines["bottom"].set_color(RULE)
+    fig.tight_layout()
+    return fig
+
+
+def means_chart(scores):
+    """Mean and standard deviation per condition for the three rating measures."""
+    measures = ["trust", "understand", "satisfaction"]
+    fig, ax = plt.subplots(figsize=(10, 3.8))
+    fig.patch.set_alpha(0)
+    ax.set_facecolor("none")
+    width = 0.2
+    for i, cond in enumerate(storage.CONDITIONS):
+        rows = scores[scores["condition"] == cond]
+        means = [rows[m].mean() for m in measures]
+        sds = [rows[m].std() for m in measures]
+        xs = [j + (i - 1.5) * width for j in range(len(measures))]
+        ax.bar(xs, means, width * 0.92, yerr=sds, capsize=3, label=CONDITION_NAMES[cond],
+               color=CONDITION_COLOURS[cond], error_kw={"elinewidth": 0.8, "ecolor": MUTED})
+    ax.set_xticks(range(len(measures)), ["Trust", "Understanding", "Satisfaction"])
+    ax.set_ylim(1, 5.4)
+    ax.set_ylabel("Mean (1-5), bars show ±1 SD", color=MUTED, fontsize=9)
+    ax.tick_params(colors=INK, labelsize=9, length=0)
+    ax.grid(axis="y", color=RULE, linewidth=0.6)
+    ax.set_axisbelow(True)
+    ax.spines[["top", "right", "left"]].set_visible(False)
+    ax.spines["bottom"].set_color(RULE)
+    ax.legend(frameon=False, fontsize=8, ncols=4, loc="upper center", bbox_to_anchor=(0.5, 1.13))
+    fig.tight_layout()
+    return fig
+
+
+def p_text(p):
+    return "–" if p is None else ("< 0.001" if p < 0.001 else f"{p:.3f}")
+
+
+def p_equals(p):
+    """'p = 0.123' or 'p < 0.001'."""
+    text = p_text(p)
+    return f"p {text}" if text.startswith("<") else f"p = {text}"
+
+
+def verdict(p):
+    if p is None:
+        return "Not testable (no variation)"
+    return "Significant (p < .05)" if p < 0.05 else "Not significant"
+
+
+def alpha_text(a):
+    if a is None:
+        return "–", "not enough data"
+    label = ("excellent" if a >= 0.9 else "good" if a >= 0.8 else "acceptable" if a >= 0.7
+             else "questionable" if a >= 0.6 else "poor")
+    return f"{a:.2f}", label
+
+
+def participation_section(prog, responses):
+    total = len(prog)
+    done = int((prog["status"] == "Completed").sum())
+    active = int((prog["status"] == "In progress").sum())
+    left = int((prog["status"] == "Abandoned").sum())
+    minutes = prog["minutes"].dropna()
+    cols = st.columns(5)
+    cols[0].metric("Started", total, help="Passed the consent page.")
+    cols[1].metric("Completed", done, help=f"{done / total:.0%} of those who started." if total else None)
+    cols[2].metric("In progress", active, help=f"Active in the last {int(progress.IDLE.total_seconds() // 60)} minutes.")
+    cols[3].metric("Abandoned", left, help="Not finished and inactive for over an hour.")
+    cols[4].metric("Median time to finish", f"{minutes.median():.0f} min" if len(minutes) else "–")
+
+    st.markdown("##### Where participants stop")
+    funnel, where = st.columns([3, 2], gap="large")
+    with funnel:
+        st.pyplot(funnel_chart(progress.reached(prog)), use_container_width=True)
+    with where:
+        table = progress.stopped(prog)
+        if table.empty:
+            st.markdown("Nobody has left part-way so far.")
+        else:
+            worst = table["Abandoned"].idxmax()
+            if table["Abandoned"].max() > 0:
+                share = table["Abandoned"].max() / max(left, 1)
+                st.markdown(f"Most drop-outs leave on **{worst}** ({table['Abandoned'].max()} of {left}, "
+                            f"{share:.0%}).")
+            st.dataframe(table.rename_axis("Stopped on"), use_container_width=True)
+            st.caption("The page each unfinished participant was on when they stopped: the page after the "
+                       "last one they submitted.")
+
+    st.markdown("##### Counterbalancing")
+    balance = progress.order_balance(prog)
+    st.dataframe(balance.rename(columns={"order": "Order", "sequence": "Condition sequence",
+                                         "started": "Started", "completed": "Completed"}),
+                 hide_index=True, use_container_width=True)
+    if done and balance["completed"].max() - balance["completed"].min() > 1:
+        st.warning("The condition orders are unbalanced among completed participants. The counterbalancing "
+                   "assumes each order is about equally represented.")
+
+    over_time, people = st.columns(2, gap="large")
+    with over_time:
+        st.markdown("##### Sessions per day")
+        daily = pd.DataFrame({"day": prog["started"].map(lambda t: t.date()), "status": prog["status"]})
+        per_day = (daily.assign(started=1, completed=daily["status"].eq("Completed").astype(int))
+                   .groupby("day")[["started", "completed"]].sum())
+        per_day.index = [d.isoformat() for d in per_day.index]  # ISO dates sort in date order
+        st.bar_chart(per_day.rename(columns={"started": "Started", "completed": "Completed"}),
+                     stack=False, color=[INK, APPROVE], height=260, x_label="", y_label="Sessions")
+    with people:
+        st.markdown("##### Who completed it")
+        bg = progress.background(responses, prog[prog["status"] == "Completed"]["code"], FAMILIARITY, LENDING)
+        for item, question in (("ai_familiarity", "Familiarity with AI"),
+                               ("lending_experience", "Made or assessed lending decisions")):
+            st.dataframe(bg[item].rename("Completed participants").rename_axis(question).to_frame(),
+                         use_container_width=True)
+
+    with st.expander(f"All sessions ({total})"):
+        shown = prog.assign(started=prog["started"].map(lambda t: t.strftime("%d %b %H:%M")),
+                            last_activity=prog["last_activity"].map(lambda t: t.strftime("%d %b %H:%M")))
+        st.dataframe(shown.rename(columns={"code": "Code", "order": "Order", "started": "Started (UTC)",
+                                           "status": "Status", "pages_done": "Pages submitted",
+                                           "stopped_on": "Stopped on", "minutes": "Minutes to finish",
+                                           "last_activity": "Last activity (UTC)"}),
+                     hide_index=True, use_container_width=True)
+
+
+def results_section(res, scores, responses):
+    n = res["participants"]
+    if n == 0:
+        st.info(res["note"])
+        return
+    if "note" in res:
+        st.warning(f"{n} completed participant{'s' if n != 1 else ''}. {res['note']} The averages below are "
+                   "descriptive only.")
+
+    st.markdown("##### Averages by condition")
+    rows = []
+    for cond in storage.CONDITIONS:
+        part = scores[scores["condition"] == cond]
+        row = {"Condition": CONDITION_NAMES[cond]}
+        for m in ("trust", "understand", "satisfaction"):
+            vals = part[m].dropna()
+            row[MEASURES[m]] = f"{vals.mean():.2f} ± {vals.std():.2f}" if len(vals) > 1 else (
+                f"{vals.mean():.2f}" if len(vals) else "–")
+        for m in ("factor_correct", "forward_correct"):
+            vals = part[m].dropna()
+            row[MEASURES[m]] = f"{vals.mean():.0%} ({int(vals.sum())}/{len(vals)})" if len(vals) else "–"
+        rows.append(row)
+    st.dataframe(pd.DataFrame(rows), hide_index=True, use_container_width=True)
+    st.caption("Mean ± standard deviation. Satisfaction is only asked after an explanation. The two accuracy "
+               "measures are the share of correct answers.")
+    st.pyplot(means_chart(scores), use_container_width=True)
+
+    if "trust" not in res:
+        return
+
+    st.markdown("##### Reliability of the questionnaires")
+    rel = res["reliability_cronbach_alpha"]
+    st.dataframe(pd.DataFrame([{"Scale": name, "Cronbach's alpha": alpha_text(rel[key])[0],
+                                "Interpretation": alpha_text(rel[key])[1]}
+                               for key, name in (("trust", "Trust (6 items)"),
+                                                 ("satisfaction", "Explanation satisfaction (4 items)"))]),
+                 hide_index=True, use_container_width=True)
+
+    st.markdown("##### Do the four conditions differ?")
+    tests = []
+    for m in ("trust", "understand"):
+        f = res[m]["friedman"]
+        tests.append({"Measure": MEASURES[m], "Test": "Friedman",
+                      "Statistic": "–" if f["chi2"] is None else f"χ² = {f['chi2']:.2f}",
+                      "p": p_text(f["p"]), "Result": verdict(f["p"])})
+    for m in ("factor_correct", "forward_correct"):
+        q = res[m]["cochran_q"]
+        tests.append({"Measure": MEASURES[m], "Test": "Cochran's Q",
+                      "Statistic": "–" if q["Q"] is None else f"Q = {q['Q']:.2f}",
+                      "p": p_text(q["p"]), "Result": verdict(q["p"])})
+    rank = res["usefulness_rank"]["friedman"]
+    if rank:
+        tests.append({"Measure": "Usefulness ranking", "Test": "Friedman",
+                      "Statistic": "–" if rank["chi2"] is None else f"χ² = {rank['chi2']:.2f}",
+                      "p": p_text(rank["p"]), "Result": verdict(rank["p"])})
+    st.dataframe(pd.DataFrame(tests), hide_index=True, use_container_width=True)
+
+    st.markdown("##### Each explanation compared with no explanation")
+    pairs = []
+    for m in ("trust", "understand"):
+        for cond, v in res[m]["vs_black_box"].items():
+            pairs.append({"Measure": MEASURES[m], "Explanation": CONDITION_NAMES[cond],
+                          "Median difference": f"{v['median_difference']:+.2f}",
+                          "p (Holm-corrected)": p_text(v["p_holm"]), "Result": verdict(v["p_holm"])})
+    st.dataframe(pd.DataFrame(pairs), hide_index=True, use_container_width=True)
+    st.caption("Wilcoxon signed-rank tests, Holm-corrected for three comparisons. A positive difference "
+               "means higher than with no explanation.")
+
+    useful, link = st.columns(2, gap="large")
+    with useful:
+        st.markdown("##### Usefulness ranking")
+        ranks = res["usefulness_rank"]
+        st.dataframe(pd.DataFrame([{"Explanation": CONDITION_NAMES[k], "Mean rank": v,
+                                    "Ranked most useful": ranks["ranked_first"].get(k, 0)}
+                                   for k, v in sorted(ranks["mean_rank"].items(), key=lambda kv: kv[1])]),
+                     hide_index=True, use_container_width=True)
+        st.caption("1 = most useful, 3 = least useful.")
+    with link:
+        st.markdown("##### Satisfaction and trust")
+        sp = res["satisfaction_vs_trust"]
+        rho = "–" if sp["spearman_rho"] is None else f"{sp['spearman_rho']:.2f}"
+        st.markdown(f"Spearman ρ = **{rho}**, {p_equals(sp['p'])}, over {sp['observations']} ratings.")
+        st.caption("Each participant contributes up to three ratings (one per explanation), so these are not "
+                   "independent and the p-value is optimistic.")
+
+    comments = responses[(responses["item"] == "comment") & responses["value"].fillna("").str.strip().ne("")
+                         & responses["completed_at"].notna()]["value"]
+    with st.expander(f"Participant comments ({len(comments)})"):
+        for c in comments:
+            st.markdown(f"> {html.escape(c)}")
+        if comments.empty:
+            st.markdown("No comments yet.")
+
+
+def analysis_mode():
+    st.title("Study analysis", anchor=False)
+    participants, responses, loaded = load_study_data(storage.database_url())
+    top = st.columns([3, 1])
+    top[0].caption(f"Live data from {storage.backend()}, loaded {loaded.strftime('%d %b %Y %H:%M')} UTC. "
+                   "This page only reads the data; nothing is changed.")
+    if top[1].button("Refresh data", use_container_width=True):
+        load_study_data.clear()
+        st.rerun()
+    if participants.empty:
+        st.info("No one has started the study yet.")
+        return
+
+    first = datetime.fromisoformat(participants["started_at"].min()).date()
+    since = st.date_input("Include sessions started on or after", value=first, min_value=first,
+                          max_value=max(date.today(), first), key="analysis_since",
+                          help="Set this to the main study's first day to leave out pilot sessions.")
+    participants = participants[participants["started_at"].str[:10] >= since.isoformat()]
+    responses = responses[responses["started_at"].str[:10] >= since.isoformat()]
+    if participants.empty:
+        st.info("No sessions started on or after this date.")
+        return
+
+    st.header("Participation", anchor=False)
+    prog = progress.participant_progress(participants, responses)
+    participation_section(prog, responses)
+
+    st.header("Results", anchor=False)
+    done = int((prog["status"] == "Completed").sum())
+    st.markdown(f"Runs the planned statistical analysis on the **{done} completed participant"
+                f"{'s' if done != 1 else ''}** above. Unfinished sessions are never included.")
+    if st.button("Run analysis", type="primary", disabled=done == 0):
+        res = analysis.analyse(responses)
+        scores = res.pop("_scores", None)
+        if scores is None and done:
+            scores = analysis.preview(responses)
+        st.session_state["analysis_run"] = {"res": res, "scores": scores, "since": since,
+                                            "at": datetime.now(timezone.utc), "n": done}
+    run = st.session_state.get("analysis_run")
+    if not run:
+        return
+    if run["since"] != since or run["n"] != done:
+        st.info("The data or the date filter changed since this run. Run the analysis again to update it.")
+    st.caption(f"Analysis run at {run['at'].strftime('%d %b %Y %H:%M')} UTC on {run['n']} completed participants.")
+    results_section(run["res"], run["scores"], responses)
+    downloads = st.columns(2)
+    downloads[0].download_button("Download results (JSON)", json.dumps(run["res"], indent=2), "results.json",
+                                 "application/json", use_container_width=True)
+    if run["scores"] is not None and not run["scores"].empty:
+        downloads[1].download_button("Download scores per participant (CSV)", run["scores"].to_csv(index=False),
+                                     "scores_by_condition.csv", "text/csv", use_container_width=True)
 
 
 # ---------- study mode ----------
@@ -781,5 +1081,7 @@ elif researcher_unlocked():
     opts = sidebar()
     if opts["mode"] == "Explore":
         explore(opts["cid"], opts["compare"], opts["top"], opts["show_outcome"])
+    elif opts["mode"] == "Analysis":
+        analysis_mode()
     else:
         study(preview=True)

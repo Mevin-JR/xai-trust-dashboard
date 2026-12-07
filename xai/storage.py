@@ -97,6 +97,12 @@ def export() -> pd.DataFrame:
                                    JOIN participants p USING (pid) ORDER BY r.pid, r.block"""), con)
 
 
+def participants() -> pd.DataFrame:
+    """Every session, including those with no answers yet (read-only)."""
+    with _engine().connect() as con:
+        return pd.read_sql(text("SELECT * FROM participants ORDER BY started_at"), con)
+
+
 def counts() -> tuple[int, int]:
     with _engine().connect() as con:
         total, done = con.execute(text("SELECT COUNT(*), COUNT(completed_at) FROM participants")).one()
